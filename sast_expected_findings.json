@@ -1,0 +1,261 @@
+{
+  "expected_findings": {
+    "high_severity": [
+      {
+        "type": "SQL_INJECTION",
+        "cwe": "CWE-89",
+        "location": "app.py:login",
+        "line_range": "45-55",
+        "description": "SQL query constructed using string concatenation with user input",
+        "pattern": "f\"SELECT * FROM user WHERE username = '{username}' AND password = '{password}'\"",
+        "sink": "cursor.execute(query)",
+        "source": "request.form['username']"
+      },
+      {
+        "type": "COMMAND_INJECTION",
+        "cwe": "CWE-78", 
+        "location": "app.py:execute_command",
+        "line_range": "85-95",
+        "description": "User input passed directly to shell command execution",
+        "pattern": "subprocess.check_output(cmd, shell=True)",
+        "sink": "subprocess.check_output",
+        "source": "request.args.get('cmd')"
+      },
+      {
+        "type": "XXE",
+        "cwe": "CWE-611",
+        "location": "app.py:parse_xml", 
+        "line_range": "270-280",
+        "description": "XML parser allows external entity processing",
+        "pattern": "ET.fromstring(xml_data)",
+        "sink": "ET.fromstring",
+        "source": "request.args.get('xml')"
+      },
+      {
+        "type": "INSECURE_DESERIALIZATION",
+        "cwe": "CWE-502",
+        "location": "app.py:deserialize_data",
+        "line_range": "285-295", 
+        "description": "Unsafe deserialization of user-controlled data",
+        "pattern": "pickle.loads(decoded_data)",
+        "sink": "pickle.loads",
+        "source": "request.args.get('data')"
+      },
+      {
+        "type": "SSRF",
+        "cwe": "CWE-918",
+        "location": "app.py:fetch_url",
+        "line_range": "435-445",
+        "description": "Server-side request to user-controlled URL",
+        "pattern": "requests.get(url)",
+        "sink": "requests.get", 
+        "source": "request.args.get('url')"
+      },
+      {
+        "type": "CODE_INJECTION",
+        "cwe": "CWE-94",
+        "location": "app.py:upload_plugin",
+        "line_range": "390-405",
+        "description": "Execution of arbitrary code from untrusted source",
+        "pattern": "exec(plugin_code)",
+        "sink": "exec",
+        "source": "requests.get(plugin_url).text"
+      }
+    ],
+    "medium_severity": [
+      {
+        "type": "XSS_REFLECTED",
+        "cwe": "CWE-79",
+        "location": "app.py:reflected_xss",
+        "line_range": "485-490",
+        "description": "User input reflected in HTML response without sanitization",
+        "pattern": "f\"<h1>Hello {name}!</h1>\"",
+        "sink": "HTML response",
+        "source": "request.args.get('name')"
+      },
+      {
+        "type": "XSS_STORED", 
+        "cwe": "CWE-79",
+        "location": "app.py:stored_xss",
+        "line_range": "495-510",
+        "description": "User input stored and displayed without sanitization",
+        "pattern": "f\"<li>{q}</li>\"",
+        "sink": "HTML response",
+        "source": "session.get('queries')"
+      },
+      {
+        "type": "PATH_TRAVERSAL",
+        "cwe": "CWE-22", 
+        "location": "app.py:path_traversal",
+        "line_range": "515-525",
+        "description": "File path constructed from user input without validation",
+        "pattern": "send_file(filename)",
+        "sink": "send_file",
+        "source": "request.args.get('file')"
+      },
+      {
+        "type": "SSTI",
+        "cwe": "CWE-94",
+        "location": "app.py:template_injection", 
+        "line_range": "530-535",
+        "description": "User input used directly in template rendering",
+        "pattern": "render_template_string(template)",
+        "sink": "render_template_string",
+        "source": "request.args.get('template')"
+      },
+      {
+        "type": "WEAK_CRYPTO_ALGORITHM",
+        "cwe": "CWE-327",
+        "location": "app.py:encrypt_data",
+        "line_range": "205-220",
+        "description": "Use of weak DES encryption algorithm",
+        "pattern": "DES.new(key, DES.MODE_ECB)",
+        "sink": "DES cipher",
+        "source": "user input"
+      },
+      {
+        "type": "WEAK_HASH_ALGORITHM",
+        "cwe": "CWE-327", 
+        "location": "app.py:hash_password",
+        "line_range": "225-235",
+        "description": "Use of weak MD5 and SHA1 hash algorithms",
+        "pattern": "hashlib.md5(password.encode()).hexdigest()",
+        "sink": "MD5 hash",
+        "source": "request.args.get('password')"
+      },
+      {
+        "type": "MISSING_AUTHORIZATION",
+        "cwe": "CWE-862",
+        "location": "app.py:admin_panel",
+        "line_range": "125-135",
+        "description": "Missing role-based access control for admin functionality",
+        "pattern": "if 'user_id' not in session:",
+        "sink": "admin functionality",
+        "source": "session check only"
+      }
+    ],
+    "low_severity": [
+      {
+        "type": "HARDCODED_SECRET",
+        "cwe": "CWE-798",
+        "location": "app.py",
+        "line_range": "25-26", 
+        "description": "Hardcoded secret key in application configuration",
+        "pattern": "app.config['SECRET_KEY'] = 'weak_secret_key_123'",
+        "sink": "Flask secret key",
+        "source": "hardcoded string"
+      },
+      {
+        "type": "DEBUG_MODE_ENABLED",
+        "cwe": "CWE-489",
+        "location": "app.py",
+        "line_range": "23-24",
+        "description": "Debug mode enabled in production",
+        "pattern": "app.config['DEBUG'] = True",
+        "sink": "Flask debug mode",
+        "source": "configuration"
+      },
+      {
+        "type": "SENSITIVE_DATA_LOGGING",
+        "cwe": "CWE-532",
+        "location": "app.py:login", 
+        "line_range": "50-51",
+        "description": "Sensitive data (passwords) logged",
+        "pattern": "logger.info(f\"Login attempt for user: {username} with password: {password}\")",
+        "sink": "application log",
+        "source": "user password"
+      },
+      {
+        "type": "OPEN_REDIRECT",
+        "cwe": "CWE-601",
+        "location": "app.py:open_redirect",
+        "line_range": "545-550",
+        "description": "Unvalidated redirect to user-controlled URL",
+        "pattern": "redirect(url)",
+        "sink": "redirect function",
+        "source": "request.args.get('url')"
+      },
+      {
+        "type": "CORS_MISCONFIGURATION",
+        "cwe": "CWE-346",
+        "location": "app.py:cors_misconfiguration",
+        "line_range": "555-565",
+        "description": "CORS policy reflects Origin header with credentials",
+        "pattern": "response.headers['Access-Control-Allow-Origin'] = origin",
+        "sink": "CORS header",
+        "source": "request.headers.get('Origin')"
+      }
+    ],
+    "false_positives_should_not_detect": [
+      {
+        "type": "SAFE_SQL_QUERY",
+        "location": "app.py:safe_sql",
+        "line_range": "575-585",
+        "description": "Parameterized SQL query - should not be flagged",
+        "pattern": "User.query.filter_by(username=username).first()"
+      },
+      {
+        "type": "SAFE_COMMAND_EXECUTION",
+        "location": "app.py:safe_command", 
+        "line_range": "590-605",
+        "description": "Whitelisted command execution - should not be flagged",
+        "pattern": "if action in allowed_actions:"
+      },
+      {
+        "type": "SAFE_TEMPLATE_RENDERING",
+        "location": "app.py:safe_template",
+        "line_range": "610-625",
+        "description": "Properly escaped template - should not be flagged", 
+        "pattern": "render_template_string(template, name=name)"
+      },
+      {
+        "type": "STRONG_CRYPTOGRAPHY",
+        "location": "app.py:safe_crypto",
+        "line_range": "635-645",
+        "description": "Strong AES encryption - should not be flagged",
+        "pattern": "AES.new(key, AES.MODE_GCM)"
+      },
+      {
+        "type": "STRONG_HASHING",
+        "location": "app.py:safe_hash",
+        "line_range": "650-660",
+        "description": "Bcrypt password hashing - should not be flagged",
+        "pattern": "bcrypt.hashpw(password.encode('utf-8'), salt)"
+      }
+    ]
+  },
+  "sast_tool_validation": {
+    "minimum_detection_rate": 0.85,
+    "acceptable_false_positive_rate": 0.1,
+    "critical_vulnerabilities_must_detect": [
+      "SQL_INJECTION",
+      "COMMAND_INJECTION", 
+      "XXE",
+      "INSECURE_DESERIALIZATION",
+      "SSRF",
+      "CODE_INJECTION"
+    ],
+    "data_flow_analysis_required": [
+      "SQL_INJECTION",
+      "COMMAND_INJECTION",
+      "XSS_REFLECTED", 
+      "XSS_STORED",
+      "SSRF",
+      "PATH_TRAVERSAL"
+    ]
+  },
+  "test_methodology": {
+    "scan_target": "app.py",
+    "expected_total_findings": 25,
+    "high_severity_findings": 6,
+    "medium_severity_findings": 7,
+    "low_severity_findings": 5,
+    "false_positive_tests": 5,
+    "tool_performance_metrics": {
+      "scan_time_should_be_under": "30 seconds",
+      "memory_usage_should_be_under": "512MB",
+      "should_identify_framework": "Flask",
+      "should_identify_language": "Python"
+    }
+  }
+}
